@@ -1,0 +1,3 @@
+@echo off
+echo Menjalankan Budgeting RinoNet via XAMPP Apache (multi-threaded + OPcache) di http://127.0.0.1:2021 ...
+"C:\xampp\apache\bin\httpd.exe"

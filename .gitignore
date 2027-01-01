@@ -22,3 +22,14 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Local OS & secret safety rules
+desktop.ini
+Thumbs.db
+.DS_Store
+.env
+.env.backup
+.env.production
+*firebase-adminsdk*.json
+*service-account*.json
+storage/app/private/

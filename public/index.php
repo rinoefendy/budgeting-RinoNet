@@ -3,6 +3,14 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 
+// Short-circuit legacy app polling (e.g. /api/state-get.php) before booting Laravel
+if (isset($_SERVER['REQUEST_URI']) && str_starts_with($_SERVER['REQUEST_URI'], '/api/') && str_contains($_SERVER['REQUEST_URI'], '.php')) {
+    http_response_code(410);
+    header('Content-Type: application/json');
+    echo '{"gone":true}';
+    exit;
+}
+
 define('LARAVEL_START', microtime(true));
 
 // Determine if the application is in maintenance mode...

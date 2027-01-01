@@ -98,6 +98,20 @@ return [
             'sslmode' => 'prefer',
         ],
 
+        'central_auth' => [
+            'driver' => 'pgsql',
+            'host' => env('CENTRAL_AUTH_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('CENTRAL_AUTH_DB_PORT', env('DB_PORT', '5432')),
+            'database' => env('CENTRAL_AUTH_DB_DATABASE', 'central_auth'),
+            'username' => env('CENTRAL_AUTH_DB_USERNAME', 'central_auth_app'),
+            'password' => env('CENTRAL_AUTH_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

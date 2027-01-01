@@ -3,35 +3,25 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Usecase\Admin\SidebarMenuUsecase;
-use Illuminate\Contracts\View\View;
-use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Auth;
+use App\Usecase\Budgeting\DashboardReportUsecase;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     public function __construct(
-        protected SidebarMenuUsecase $sidebarMenuUsecase
+        protected DashboardReportUsecase $usecase
     ) {}
 
-    public function index(): View|Response
+    public function index(Request $request): View
     {
-        $modules = $this->sidebarMenuUsecase->getDashboardModules(
-            accessType: (int) Auth::user()->access_type
-        );
+        $month = \App\Usecase\Budgeting\BudgetingHelper::resolveActiveMonth($request);
 
-        $allowedRoutes = [
-            'admin.users.index',
-            'admin.sidebar_menu.index',
-        ];
+        $data = $this->usecase->getDashboardData($month);
 
-        $modules = collect($modules['data'] ?? [])
-            ->filter(fn ($menu) => in_array($menu->route_name, $allowedRoutes, true))
-            ->values()
-            ->all();
-
-        return view('_admin.dashboard', [
-            'modules' => $modules,
+        return view('_admin.budgeting.dashboard', [
+            'pageTitle' => 'Dasbor Laporan',
+            'data' => $data,
         ]);
     }
 }

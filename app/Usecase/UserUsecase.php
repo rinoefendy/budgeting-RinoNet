@@ -6,6 +6,7 @@ use App\Constants\DatabaseConst;
 use App\Constants\ResponseConst;
 use App\Constants\UserConst;
 use App\Http\Presenter\Response;
+use App\Usecase\Budgeting\CentralAuthUsecase;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +17,9 @@ use Illuminate\Support\Facades\Validator;
 
 class UserUsecase extends Usecase
 {
-    public function __construct() {}
+    public function __construct(
+        protected CentralAuthUsecase $centralAuth
+    ) {}
 
     public function getAll(array $filterData = []): array
     {
@@ -98,20 +101,57 @@ class UserUsecase extends Usecase
 
         DB::beginTransaction();
         try {
-            DB::table(DatabaseConst::USER())
-                ->insert([
-                    'name' => $data['name'],
-                    'email' => $data['email'],
-                    'access_type' => $data['access_type'],
-                    'password' => UserConst::DEFAULT_PASSWORD,
-                    'is_active' => 1,
-                    'created_by' => Auth::user()?->id,
-                    'created_at' => now(),
-                ]);
+            $username = trim((string) $data['name']);
+            $email = mb_strtolower(trim((string) $data['email']));
+            $accessType = (int) $data['access_type'];
+            $passwordHash = Hash::make(UserConst::DEFAULT_PASSWORD);
+            $attachedExisting = false;
+
+            if ($this->centralAuth->isEnabled()) {
+                $synced = $this->centralAuth->writeThroughUpsert($username, $email, $accessType);
+                $username = $synced['username'];
+                $email = $synced['email'];
+                $passwordHash = $synced['password_hash'];
+                $attachedExisting = $synced['attached_existing'];
+            }
+
+            $existingLocal = DB::table(DatabaseConst::USER())
+                ->whereRaw('LOWER(email) = ?', [$email])
+                ->first();
+
+            if ($existingLocal) {
+                DB::table(DatabaseConst::USER())
+                    ->where('id', $existingLocal->id)
+                    ->update([
+                        'name' => $username,
+                        'email' => $email,
+                        'access_type' => $accessType,
+                        'password' => $passwordHash,
+                        'is_active' => 1,
+                        'deleted_at' => null,
+                        'updated_by' => Auth::user()?->id,
+                        'updated_at' => now(),
+                    ]);
+            } else {
+                DB::table(DatabaseConst::USER())
+                    ->insert([
+                        'name' => $username,
+                        'email' => $email,
+                        'access_type' => $accessType,
+                        'password' => $passwordHash,
+                        'is_active' => 1,
+                        'created_by' => Auth::user()?->id,
+                        'created_at' => now(),
+                    ]);
+            }
 
             DB::commit();
 
-            return Response::buildSuccessCreated();
+            return Response::buildSuccessCreated(
+                message: $attachedExisting
+                    ? 'User sudah ada di Central Auth dan langsung ditautkan ke Budgeting RinoNet (password tetap sama).'
+                    : ResponseConst::SUCCESS_MESSAGE_CREATED
+            );
         } catch (Exception $e) {
             DB::rollback();
 
@@ -151,6 +191,14 @@ class UserUsecase extends Usecase
                 ->where('id', $id)
                 ->update($update);
 
+            if ($this->centralAuth->isEnabled()) {
+                $this->centralAuth->writeThroughUpsert(
+                    (string) $data['name'],
+                    (string) $data['email'],
+                    (int) $data['access_type']
+                );
+            }
+
             DB::commit();
 
             return Response::buildSuccess(
@@ -175,6 +223,7 @@ class UserUsecase extends Usecase
         DB::beginTransaction();
 
         try {
+            $target = DB::table(DatabaseConst::USER())->where('id', $id)->first();
             $delete = DB::table(DatabaseConst::USER())
                 ->where('id', $id)
                 ->update([
@@ -185,6 +234,10 @@ class UserUsecase extends Usecase
             if (! $delete) {
                 DB::rollback();
                 throw new Exception('FAILED DELETE DATA');
+            }
+
+            if ($target && $this->centralAuth->isEnabled()) {
+                $this->centralAuth->revokeLocalAppAccess((string) $target->email, (string) $target->name);
             }
 
             DB::commit();
@@ -208,10 +261,17 @@ class UserUsecase extends Usecase
 
     public function changePassword(array $data): array
     {
-        $userID = Auth::user()?->id;
+        $user = Auth::user();
+        $userID = $user?->id;
+
+        $centralUser = DB::connection('central_auth')
+            ->table('users')
+            ->whereNull('deleted_at')
+            ->whereRaw('LOWER(email) = ?', [strtolower((string) ($user?->email ?? ''))])
+            ->first();
 
         $validator = Validator::make($data, [
-            'current_password' => ['required', 'current_password'],
+            'current_password' => ['required', 'string'],
             'password' => ['required', 'confirmed', 'min:6', 'different:current_password'],
         ]);
 
@@ -220,48 +280,35 @@ class UserUsecase extends Usecase
             'password' => 'Password Baru',
         ];
         $validator->setAttributeNames($customAttributes);
+        $validator->after(function ($v) use ($data, $centralUser) {
+            if (! $centralUser || ! Hash::check((string) ($data['current_password'] ?? ''), (string) $centralUser->password)) {
+                $v->errors()->add('current_password', 'Password Lama tidak sesuai.');
+            }
+        });
         $validator->validate();
 
-        DB::beginTransaction();
+        $newHash = Hash::make($data['password']);
+        DB::connection('central_auth')
+            ->table('users')
+            ->where('id', $centralUser->id)
+            ->update([
+                'password' => $newHash,
+                'must_change_password' => false,
+                'updated_at' => now(),
+            ]);
 
-        try {
-            $locked = DB::table(DatabaseConst::USER())
-                ->where('id', $userID)
-                ->whereNull('deleted_at')
-                ->lockForUpdate()
-                ->first(['id']);
+        $shadowMarker = '!central_auth_only!:' . substr(hash('sha256', (string) $centralUser->id . ':' . $newHash), 0, 16);
+        DB::table(DatabaseConst::USER())
+            ->where('id', $userID)
+            ->update([
+                'password' => $shadowMarker,
+                'updated_by' => $userID,
+                'updated_at' => now(),
+            ]);
 
-            if (! $locked) {
-                DB::rollback();
-
-                throw new Exception('FAILED LOCKED DATA');
-            }
-
-            DB::table(DatabaseConst::USER())
-                ->where('id', $userID)
-                ->update([
-                    'password' => Hash::make($data['password']),
-                    'updated_by' => $userID,
-                    'updated_at' => now(),
-                ]);
-
-            DB::commit();
-
-            return Response::buildSuccess(
-                message: ResponseConst::SUCCESS_MESSAGE_UPDATED
-            );
-        } catch (Exception $e) {
-            DB::rollback();
-
-            Log::error(
-                message: $e->getMessage(),
-                context: [
-                    'method' => __METHOD__,
-                ]
-            );
-
-            return Response::buildErrorService($e->getMessage());
-        }
+        return Response::buildSuccess(
+            message: ResponseConst::SUCCESS_MESSAGE_UPDATED
+        );
     }
 
     public function resetPassword(int $id): array
@@ -271,13 +318,20 @@ class UserUsecase extends Usecase
         DB::beginTransaction();
 
         try {
+            $newHash = Hash::make($defaultPassword);
+            $targetUser = DB::table(DatabaseConst::USER())->where('id', $id)->first(['name', 'email']);
+
             DB::table(DatabaseConst::USER())
                 ->where('id', $id)
                 ->update([
-                    'password' => Hash::make($defaultPassword),
+                    'password' => $newHash,
                     'updated_by' => Auth::user()?->id,
                     'updated_at' => now(),
                 ]);
+
+            if ($targetUser && $this->centralAuth->isEnabled()) {
+                $this->centralAuth->syncPasswordToCentral((string) $targetUser->email, (string) $targetUser->name, $newHash);
+            }
 
             DB::commit();
 

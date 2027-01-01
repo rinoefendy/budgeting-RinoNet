@@ -1,7 +1,6 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 
-/* Enable class-based dark mode for Preline UI compatibility */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -12,9 +11,8 @@
 @source '../../node_modules/preline/dist/*.js';
 
 @theme {
-    --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
 
-    /* Semantic Colors (Auto-adapt in dark mode via CSS variables below) */
     --color-primary: var(--semantic-primary);
     --color-secondary: var(--semantic-secondary);
     --color-success: var(--semantic-success);
@@ -22,52 +20,333 @@
     --color-warning: var(--semantic-warning);
     --color-info: var(--semantic-info);
 
-    /* Full primary scale mapped from Tailwind Blue */
-    --color-primary-50: var(--color-blue-50);
-    --color-primary-100: var(--color-blue-100);
-    --color-primary-200: var(--color-blue-200);
-    --color-primary-300: var(--color-blue-300);
-    --color-primary-400: var(--color-blue-400);
-    --color-primary-500: var(--color-blue-500);
-    --color-primary-600: var(--color-blue-600);
-    --color-primary-700: var(--color-blue-700);
-    --color-primary-800: var(--color-blue-800);
-    --color-primary-900: var(--color-blue-900);
-    --color-primary-950: var(--color-blue-950);
+    /* Ocean Navy palette from user reference (#021024, #052659, #5483B3, #7DA0CA, #C1E8FF) */
+    --color-primary-50: #eef7ff;
+    --color-primary-100: #d9eeff;
+    --color-primary-200: #c1e8ff;
+    --color-primary-300: #9bc4e8;
+    --color-primary-400: #7da0ca;
+    --color-primary-500: #5483b3;
+    --color-primary-600: #2b598f;
+    --color-primary-700: #052659;
+    --color-primary-800: #041d45;
+    --color-primary-900: #031634;
+    --color-primary-950: #021024;
 }
 
 @layer base {
     :root {
-        /* Light mode semantic colors */
-        --semantic-primary: var(--color-blue-600);
-        --semantic-secondary: var(--color-slate-600);
-        --semantic-success: var(--color-emerald-600);
-        --semantic-danger: var(--color-red-600);
-        --semantic-warning: var(--color-amber-500);
-        --semantic-info: var(--color-cyan-600);
+        --rn-abyss: #021024;
+        --rn-navy: #052659;
+        --rn-azure: #5483B3;
+        --rn-mist: #7DA0CA;
+        --rn-ice: #C1E8FF;
+        --rn-canvas: #EBF4FC;
+
+        --semantic-primary: #052659;
+        --semantic-secondary: #5483B3;
+        --semantic-success: #047857;
+        --semantic-danger: #be123c;
+        --semantic-warning: #b45309;
+        --semantic-info: #5483B3;
     }
 
     .dark {
-        /* Dark mode semantic colors */
-        --semantic-primary: var(--color-blue-500);
-        --semantic-secondary: var(--color-slate-400);
-        --semantic-success: var(--color-emerald-500);
-        --semantic-danger: var(--color-red-500);
-        --semantic-warning: var(--color-amber-400);
-        --semantic-info: var(--color-cyan-500);
+        --rn-canvas: #021024;
+        --semantic-primary: #7DA0CA;
+        --semantic-secondary: #94a3b8;
+        --semantic-success: #34d399;
+        --semantic-danger: #fb7185;
+        --semantic-warning: #fbbf24;
+        --semantic-info: #C1E8FF;
+    }
+
+    a[href],
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    label[for],
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    [role="tab"]:not([aria-disabled="true"]) {
+        cursor: pointer;
+    }
+
+    :disabled,
+    [aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--rn-azure);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
     }
 }
 
-/* Form Input Styling for Tailwind CSS v4 */
-input:where([type="text"], [type="email"], [type="password"], [type="number"], [type="tel"], [type="url"], [type="search"], [type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"]),
-select,
-textarea {
-    border: 1px solid oklch(.928 .006 264.531) !important;
+/* Canvas background */
+.rn-canvas {
+    background-color: var(--rn-canvas);
 }
 
-/* Dark mode border colors */
-.dark input:where([type="text"], [type="email"], [type="password"], [type="number"], [type="tel"], [type="url"], [type="search"], [type="date"], [type="datetime-local"], [type="month"], [type="week"], [type="time"]),
+/* Fluid page heading scale (antislop-layoutmobile) */
+.rn-page-title {
+    font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.625rem);
+    line-height: 1.25;
+}
+
+/* Purposeful glass floating header (single glass surface per Antislop R-10) */
+.rn-glass-bar {
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(193, 232, 255, 0.85);
+    box-shadow: 0 10px 28px -14px rgba(5, 38, 89, 0.22);
+}
+
+.dark .rn-glass-bar {
+    background: rgba(5, 38, 89, 0.78);
+    border-color: rgba(125, 160, 202, 0.22);
+    box-shadow: 0 10px 28px -14px rgba(2, 16, 36, 0.75);
+}
+
+/* Tactile glass & soft elevation shadows behind action buttons */
+.btn-rn-primary {
+    background: #052659;
+    color: #ffffff;
+    box-shadow: 0 10px 20px -8px rgba(5, 38, 89, 0.62), 0 3px 10px -2px rgba(84, 131, 179, 0.45);
+    transition: transform 120ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.btn-rn-primary:hover {
+    background: #083478;
+    box-shadow: 0 12px 24px -8px rgba(5, 38, 89, 0.72), 0 4px 12px -2px rgba(125, 160, 202, 0.55);
+}
+
+.btn-rn-primary:active {
+    transform: translateY(1px);
+}
+
+.dark .btn-rn-primary {
+    background: #5483B3;
+    color: #021024;
+    box-shadow: 0 10px 22px -8px rgba(193, 232, 255, 0.42), 0 2px 8px -2px rgba(84, 131, 179, 0.45);
+}
+
+.dark .btn-rn-primary:hover {
+    background: #7DA0CA;
+}
+
+.btn-rn-glass {
+    background: rgba(255, 255, 255, 0.88);
+    color: #052659;
+    border: 1px solid rgba(125, 160, 202, 0.55);
+    box-shadow: 0 8px 18px -8px rgba(84, 131, 179, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transition: transform 120ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.btn-rn-glass:hover {
+    background: #ffffff;
+    box-shadow: 0 10px 22px -8px rgba(5, 38, 89, 0.32), 0 0 0 2px rgba(193, 232, 255, 0.7);
+}
+
+.btn-rn-glass:active {
+    transform: translateY(1px);
+}
+
+.dark .btn-rn-glass {
+    background: rgba(5, 38, 89, 0.72);
+    color: #C1E8FF;
+    border-color: rgba(125, 160, 202, 0.35);
+    box-shadow: 0 8px 18px -8px rgba(2, 16, 36, 0.75), 0 0 0 1px rgba(193, 232, 255, 0.12);
+}
+
+.dark .btn-rn-glass:hover {
+    background: rgba(84, 131, 179, 0.28);
+}
+
+/* Deep Navy Sidebar + Curved Active Notch (Reference Image 1) */
+.rn-sidebar {
+    background: linear-gradient(180deg, #052659 0%, #03193b 65%, #021024 100%);
+}
+
+.rn-nav-link {
+    position: relative;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.rn-nav-link-active {
+    background-color: var(--rn-canvas);
+    color: #052659 !important;
+    border-radius: 9999px 0 0 9999px;
+    margin-inline-end: -0.75rem;
+    padding-inline-end: 1.5rem;
+    box-shadow: -6px 6px 18px -8px rgba(2, 16, 36, 0.45);
+}
+
+.dark .rn-nav-link-active {
+    color: #C1E8FF !important;
+}
+
+/* Smooth curved top/bottom corner scoops merging active item into canvas on desktop */
+@media (min-width: 1024px) {
+    .rn-nav-link-active::before,
+    .rn-nav-link-active::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        width: 18px;
+        height: 18px;
+        pointer-events: none;
+    }
+
+    .rn-nav-link-active::before {
+        top: -18px;
+        border-bottom-right-radius: 18px;
+        box-shadow: 6px 6px 0 6px var(--rn-canvas);
+    }
+
+    .rn-nav-link-active::after {
+        bottom: -18px;
+        border-top-right-radius: 18px;
+        box-shadow: 6px -6px 0 6px var(--rn-canvas);
+    }
+}
+
+/* Crisp floating cards on ice-blue canvas */
+.rn-card {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(125, 160, 202, 0.25);
+    box-shadow: 0 10px 28px -18px rgba(5, 38, 89, 0.22);
+}
+
+.dark .rn-card {
+    background: rgba(5, 38, 89, 0.48);
+    border-color: rgba(125, 160, 202, 0.2);
+    box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.65);
+}
+
+/* Modern Web Guidance: prevent iOS zoom & maintain comfortable tap targets */
+input:where([type="text"], [type="email"], [type="password"], [type="number"], [type="tel"], [type="url"], [type="search"], [type="date"], [type="month"]),
+select,
+textarea {
+    font-size: max(0.9375rem, 1em);
+    min-height: 44px;
+    border: 1px solid rgba(125, 160, 202, 0.5) !important;
+}
+
+.dark input:where([type="text"], [type="email"], [type="password"], [type="number"], [type="tel"], [type="url"], [type="search"], [type="date"], [type="month"]),
 .dark select,
 .dark textarea {
-    border-color: oklch(.371 0 0) !important;
+    border-color: rgba(125, 160, 202, 0.28) !important;
+}
+
+input:user-invalid,
+select:user-invalid {
+    border-color: #be123c !important;
+}
+
+.num {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Responsive keyboard-scrollable table region */
+.table-scroll-region {
+    overflow: auto;
+    max-inline-size: 100%;
+    container-type: inline-size;
+    overscroll-behavior: contain;
+}
+
+.table-scroll-region table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table-scroll-region thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+}
+
+.table-scroll-region tbody th.sticky-col,
+.table-scroll-region thead th.sticky-col,
+.table-scroll-region tfoot th.sticky-col {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 3;
+}
+
+.table-scroll-region thead th.sticky-col {
+    z-index: 4;
+}
+
+/* Modern Web Guidance: native <dialog> styling */
+dialog.rn-dialog {
+    margin: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    max-width: min(94vw, 44rem);
+    width: 100%;
+    overflow: visible;
+}
+
+dialog.rn-dialog::backdrop {
+    background: rgba(2, 16, 36, 0.68);
+    backdrop-filter: blur(3px);
+}
+
+/* Modern Web Guidance: accessible tabs underline via aria-selected */
+.rn-tab[aria-selected="true"] {
+    position: relative;
+    color: var(--semantic-primary);
+}
+
+.rn-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: 3px solid var(--semantic-primary);
+}
+
+/* Subgrid checkpoint cards */
+.checkpoint-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+}
+
+.checkpoint-card {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+}
+
+/* Frosted glass surface for form panels & dialogs */
+.rn-glass-panel {
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(193, 232, 255, 0.9);
+    box-shadow: 0 20px 44px -18px rgba(5, 38, 89, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.dark .rn-glass-panel {
+    background: rgba(5, 38, 89, 0.86);
+    border-color: rgba(125, 160, 202, 0.32);
+    box-shadow: 0 20px 48px -16px rgba(2, 16, 36, 0.85), inset 0 1px 0 rgba(193, 232, 255, 0.12);
+}
+
+/* Standard bottom padding (no fixed bottom nav bar) */
+.rn-mobile-safe-pad {
+    padding-bottom: 2rem;
 }
